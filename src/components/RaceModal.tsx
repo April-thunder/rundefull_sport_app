@@ -2,12 +2,19 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useApp } from '../hooks/useApp';
-import type { Race } from '../types';
+import type { Race, PresetId, WorkoutPreset } from '../types';
 
 interface RaceModalProps {
   race?: Race;
   onClose: () => void;
 }
+
+// Быстрый выбор дистанции — как в AddWorkoutModal
+const RACE_PRESETS: WorkoutPreset[] = [
+  { id: '10km', label: '10 км', value: 10 },
+  { id: 'half', label: 'Полумарафон', value: 21.0975 },
+  { id: 'marathon', label: 'Марафон', value: 42.195 },
+];
 
 // Проверка: дата в прошлом (сегодня не считается прошедшим)
 const isPast = (dateStr: string): boolean => {
@@ -19,6 +26,12 @@ const isPast = (dateStr: string): boolean => {
   return d < today;
 };
 
+// Совпадает ли дистанция с одним из пресетов
+const matchPreset = (distance: number): PresetId | '' => {
+  const matched = RACE_PRESETS.find((p) => Math.abs(distance - p.value) < 0.01);
+  return matched ? matched.id : '';
+};
+
 function RaceModal({ race, onClose }: RaceModalProps) {
   const { shoes, upsertRace, deleteRace } = useApp();
   const isEdit = !!race;
@@ -26,24 +39,29 @@ function RaceModal({ race, onClose }: RaceModalProps) {
   const [name, setName] = useState<string>(race?.name ?? '');
   const [date, setDate] = useState<string>(race?.date ?? '');
   const [location, setLocation] = useState<string>(race?.location ?? '');
-  const [distance, setDistance] = useState<string>(
-    race ? String(race.distance) : ''
-  );
   const [result, setResult] = useState<string>(race?.result ?? '');
   const [shoeId, setShoeId] = useState<number>(race?.shoeId ?? shoes[0]?.id ?? 0);
   const [mood, setMood] = useState<string>(race?.mood ?? '🙂');
+  // Дистанция всегда из пресета. При редактировании — подхватываем по значению,
+  // если не совпало (старые данные) — 10 км по умолчанию.
+  const [selectedPreset, setSelectedPreset] = useState<PresetId>(
+    (race ? matchPreset(race.distance) : '') || '10km'
+  );
 
   const past = isPast(date);
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    const preset = RACE_PRESETS.find((p) => p.id === selectedPreset);
+    const distanceValue = preset?.value ?? 10;
+
     const base: Race = {
       id: race?.id ?? Date.now(),
       name: name.trim(),
       date,
       location: location.trim(),
-      distance: parseFloat(distance),
+      distance: distanceValue,
     };
 
     // Прошедшее — сохраняем результат/обувь/самочувствие
@@ -102,16 +120,24 @@ function RaceModal({ race, onClose }: RaceModalProps) {
             />
           </label>
 
-          <label>
-            Дистанция (км):
-            <input
-              type="number"
-              step="0.1"
-              value={distance}
-              onChange={(e) => setDistance(e.target.value)}
-              required
-            />
-          </label>
+          {/* Дистанция — только из трёх вариантов */}
+          <div className="preset-group">
+            <span className="preset-label">Дистанция:</span>
+            <div className="preset-options">
+              {RACE_PRESETS.map((p) => (
+                <label key={p.id} className="preset-option">
+                  <input
+                    type="radio"
+                    name="race-preset"
+                    value={p.id}
+                    checked={selectedPreset === p.id}
+                    onChange={() => setSelectedPreset(p.id)}
+                  />
+                  {p.label}
+                </label>
+              ))}
+            </div>
+          </div>
 
           {/* Поля результата — только для прошедших */}
           {past && (

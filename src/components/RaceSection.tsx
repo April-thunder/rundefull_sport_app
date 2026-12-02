@@ -109,7 +109,9 @@ function RaceSection({ onAdd, onEdit }: RaceSectionProps) {
 
       {/* Прошедшие — свёрнуто по умолчанию */}
       <div className="subsection-header">
-        <h3 className="subsection-title">Прошедшие</h3>
+        <div className="subsection-header">
+  <h3 className="subsection-title">Предстоящие</h3>
+</div>
         <button
           className="collapse-btn"
           onClick={() => setShowPast((v) => !v)}

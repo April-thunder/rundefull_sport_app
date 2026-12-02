@@ -182,7 +182,6 @@ body {
 .left-column {
   display: flex;
   flex-direction: column;
-  height: 100%;
 }
 
 .workouts-list {
@@ -339,7 +338,6 @@ body {
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
   border-left-color: #0f3b5c;
 }
-/* Прошедшие соревнования — приглушённые */
 .comp-card--past {
   opacity: 0.85;
   border-left-color: var(--accent-silver);
@@ -391,7 +389,11 @@ body {
   color: var(--primary-blue);
 }
 
-/* Подзаголовки «Предстоящие» / «Прошедшие» */
+/* Подзаголовки «Предстоящие» / «Прошедшие» и заголовок со сворачиванием */
+.subsection-title,
+.subsection-header {
+  text-align: left;
+}
 .subsection-title {
   font-size: 0.95rem;
   font-weight: 600;
@@ -400,7 +402,6 @@ body {
   color: var(--text-muted);
   margin: 1.2rem 0 0.6rem 0;
 }
-/* Заголовок с кнопкой сворачивания */
 .subsection-header {
   display: flex;
   justify-content: space-between;
@@ -424,7 +425,6 @@ body {
 .collapse-btn:hover {
   background: var(--silver-light);
 }
-/* Пустое состояние в подсекциях */
 .empty-hint {
   font-size: 0.85rem;
   color: var(--accent-silver);
@@ -496,11 +496,11 @@ body {
   color: white;
   font-weight: bold;
 }
-.modal-buttons button:last-child {
+/* Вторичные кнопки (Отмена и т.п.) — серые, но не «Удалить» и не «Сохранить» */
+.modal-buttons button:not([type="submit"]):not(.btn-danger) {
   background: #ccc;
   color: black;
 }
-/* Подсказка внутри формы */
 .modal-hint {
   background: #fef3c7;
   color: #92400e;
@@ -510,7 +510,6 @@ body {
   margin: 0.5rem 0 1rem 0;
   border-left: 3px solid #f59e0b;
 }
-/* Красная кнопка удаления */
 .modal-buttons .btn-danger {
   background: #dc2626;
   color: white;
@@ -730,7 +729,7 @@ body {
   object-fit: contain;
 }
 
-/* ===== Пресеты дистанций в модалке ===== */
+/* ===== Пресеты дистанций ===== */
 .preset-group {
   margin-bottom: 1rem;
 }
