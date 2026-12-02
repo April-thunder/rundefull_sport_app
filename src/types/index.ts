@@ -98,3 +98,33 @@ export interface WorkoutPreset {
   label: string;
   value: number;
 }
+
+// ========== Соревнования ==========
+
+export interface Race {
+  id: number;
+  name: string;
+  date: string;
+  location: string;
+  distance: number;
+  result?: string;
+  shoeId?: number;
+  mood?: string;
+  workoutId?: number;
+}
+
+export function isRace(v: unknown): v is Race {
+  if (typeof v !== 'object' || v === null) return false;
+  const r = v as Record<string, unknown>;
+  return (
+    typeof r.id === 'number' &&
+    typeof r.name === 'string' &&
+    typeof r.date === 'string' &&
+    typeof r.location === 'string' &&
+    typeof r.distance === 'number'
+  );
+}
+
+export function isRaceArray(v: unknown): v is Race[] {
+  return Array.isArray(v) && v.every(isRace);
+}

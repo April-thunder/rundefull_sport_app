@@ -43,3 +43,16 @@ export function parseRussianDateToISO(dateStr: string): string | null {
   }
   return dateStr;
 }
+
+/**
+ * Парсит время '1:02:30' / '44:20' / '62.5' в минуты.
+ */
+export function parseTimeToMinutes(time: string): number {
+  if (!time) return 0;
+  if (time.includes(':')) {
+    const parts = time.split(':');
+    if (parts.length === 3) return +parts[0] * 60 + +parts[1] + +parts[2] / 60;
+    if (parts.length === 2) return +parts[0] + +parts[1] / 60;
+  }
+  return parseFloat(time) || 0;
+}

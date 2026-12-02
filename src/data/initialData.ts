@@ -1,5 +1,5 @@
 // src/data/initialData.ts
-import type { Workout, Shoe, User } from '../types';
+import type { Workout, Shoe, User, Race } from '../types';
 
 export const initialWorkouts: Workout[] = [
   {
@@ -54,3 +54,30 @@ export const initialUser: User = {
   goal: 'sub-3:30 марафон',
   photo: null,
 };
+
+// Демо-соревнования: одно будущее, одно прошедшее
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+const futureDate = new Date(today);
+futureDate.setDate(futureDate.getDate() + 30);
+
+const pastDate = new Date(today);
+pastDate.setDate(pastDate.getDate() - 10);
+
+export const initialRaces: Race[] = [
+  {
+    id: 1,
+    name: 'Московский марафон',
+    date: futureDate.toISOString().slice(0, 10),
+    location: 'Москва',
+    distance: 42.195,
+  },
+  {
+    id: 2,
+    name: 'Полумарафон «Лужники»',
+    date: pastDate.toISOString().slice(0, 10),
+    location: 'Москва',
+    distance: 21.0975,
+  },
+];

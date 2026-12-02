@@ -2,10 +2,10 @@
 import { useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { AppContext } from './context';
-import { initialWorkouts, initialShoes, initialUser } from '../data/initialData';
-import { parseRussianDateToISO } from '../utils/dateUtils';
-import type { Workout, Shoe, User, Period } from '../types';
-import { isWorkoutArray, isShoeArray, isUser } from '../types';
+import { initialWorkouts, initialShoes, initialUser, initialRaces } from '../data/initialData';
+import { parseRussianDateToISO, parseTimeToMinutes } from '../utils/dateUtils';
+import type { Workout, Shoe, User, Period, Race } from '../types';
+import { isWorkoutArray, isShoeArray, isUser, isRaceArray } from '../types';
 
 interface AppProviderProps {
   children: ReactNode;
@@ -14,11 +14,11 @@ interface AppProviderProps {
 export function AppProvider({ children }: AppProviderProps) {
   // ---------- Аутентификация ----------
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-  const saved = localStorage.getItem('rundefull_auth');
-  if (!saved) return true;
-  const parsed: unknown = JSON.parse(saved);
-  return typeof parsed === 'boolean' ? parsed : true;
-});
+    const saved = localStorage.getItem('rundefull_auth');
+    if (!saved) return true;
+    const parsed: unknown = JSON.parse(saved);
+    return typeof parsed === 'boolean' ? parsed : true;
+  });
   useEffect(() => {
     localStorage.setItem('rundefull_auth', JSON.stringify(isAuthenticated));
   }, [isAuthenticated]);
@@ -34,54 +34,65 @@ export function AppProvider({ children }: AppProviderProps) {
 
   // ---------- Тренировки ----------
   const [workouts, setWorkouts] = useState<Workout[]>(() => {
-  const saved = localStorage.getItem('rundefull_workouts');
-  const parsed: unknown = saved ? JSON.parse(saved) : initialWorkouts;
-  const safeWorkouts: Workout[] = isWorkoutArray(parsed) ? parsed : initialWorkouts;
-  const migrated = safeWorkouts.map((w) => {
-    if (w.date && typeof w.date === 'string' && w.date.match(/[а-я]/i)) {
-      const iso = parseRussianDateToISO(w.date);
-      if (iso) return { ...w, date: iso };
-    }
-    return w;
+    const saved = localStorage.getItem('rundefull_workouts');
+    const parsed: unknown = saved ? JSON.parse(saved) : initialWorkouts;
+    const safeWorkouts: Workout[] = isWorkoutArray(parsed) ? parsed : initialWorkouts;
+    const migrated = safeWorkouts.map((w) => {
+      if (w.date && typeof w.date === 'string' && w.date.match(/[а-я]/i)) {
+        const iso = parseRussianDateToISO(w.date);
+        if (iso) return { ...w, date: iso };
+      }
+      return w;
+    });
+    return migrated;
   });
-  return migrated;
-});
   useEffect(() => {
     localStorage.setItem('rundefull_workouts', JSON.stringify(workouts));
   }, [workouts]);
 
   // ---------- Обувь ----------
   const [shoes, setShoes] = useState<Shoe[]>(() => {
-  const saved = localStorage.getItem('rundefull_shoes');
-  if (saved) {
-    const parsed: unknown = JSON.parse(saved);
-    if (isShoeArray(parsed)) {
-      return parsed.map((shoe) => ({
-        ...shoe,
-        maxMileage: shoe.maxMileage ?? 800,
-      }));
+    const saved = localStorage.getItem('rundefull_shoes');
+    if (saved) {
+      const parsed: unknown = JSON.parse(saved);
+      if (isShoeArray(parsed)) {
+        return parsed.map((shoe) => ({
+          ...shoe,
+          maxMileage: shoe.maxMileage ?? 800,
+        }));
+      }
     }
-  }
-  return initialShoes;
-});
+    return initialShoes;
+  });
   useEffect(() => {
     localStorage.setItem('rundefull_shoes', JSON.stringify(shoes));
   }, [shoes]);
 
   // ---------- Пользователь ----------
   const [user, setUser] = useState<User>(() => {
-  const saved = localStorage.getItem('rundefull_user');
-  if (!saved) return initialUser;
-  const parsed: unknown = JSON.parse(saved);
-  return isUser(parsed) ? parsed : initialUser;
-});
+    const saved = localStorage.getItem('rundefull_user');
+    if (!saved) return initialUser;
+    const parsed: unknown = JSON.parse(saved);
+    return isUser(parsed) ? parsed : initialUser;
+  });
   useEffect(() => {
     localStorage.setItem('rundefull_user', JSON.stringify(user));
   }, [user]);
 
+  // ---------- Соревнования ----------
+  const [races, setRaces] = useState<Race[]>(() => {
+    const saved = localStorage.getItem('rundefull_races');
+    if (!saved) return initialRaces;
+    const parsed: unknown = JSON.parse(saved);
+    return isRaceArray(parsed) ? parsed : initialRaces;
+  });
+  useEffect(() => {
+    localStorage.setItem('rundefull_races', JSON.stringify(races));
+  }, [races]);
+
   const [period, setPeriod] = useState<Period>('month');
 
-  // ---------- Функция обновления пробега обуви ----------
+  // ---------- Хелперы ----------
   const updateShoeMileage = (shoeId: number, delta: number) => {
     if (!shoeId) return;
     setShoes((prev) => {
@@ -94,7 +105,16 @@ export function AppProvider({ children }: AppProviderProps) {
     });
   };
 
-  // ---------- CRUD тренировок с обновлением пробега ----------
+  // Темп: totalMinutes / distance → "M:SS"
+  const formatPace = (totalMinutes: number, distance: number): string => {
+    if (distance <= 0 || totalMinutes <= 0) return '0:00';
+    const paceMin = totalMinutes / distance;
+    const m = Math.floor(paceMin);
+    const s = Math.round((paceMin - m) * 60);
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  };
+
+  // ---------- CRUD тренировок ----------
   const addWorkout = (workout: Workout) => {
     setWorkouts((prev) => [workout, ...prev]);
     updateShoeMileage(workout.shoeId, workout.distance);
@@ -103,11 +123,8 @@ export function AppProvider({ children }: AppProviderProps) {
   const updateWorkout = (updated: Workout) => {
     const old = workouts.find((w) => w.id === updated.id);
     if (old) {
-      // Вычитаем старую дистанцию из старой обуви
       if (old.shoeId) updateShoeMileage(old.shoeId, -old.distance);
-      // Обновляем тренировку
       setWorkouts((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
-      // Прибавляем новую дистанцию к новой обуви
       if (updated.shoeId) updateShoeMileage(updated.shoeId, updated.distance);
     } else {
       setWorkouts((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
@@ -128,6 +145,59 @@ export function AppProvider({ children }: AppProviderProps) {
   // ---------- Обновление пользователя ----------
   const updateUser = (newData: Partial<User>) =>
     setUser((prev) => ({ ...prev, ...newData }));
+
+  // ---------- CRUD соревнований ----------
+  const upsertRace = (race: Race) => {
+    let finalRace: Race = { ...race };
+
+    // Если есть результат и обувь → синхронизируем тренировку
+    if (race.result && race.shoeId) {
+      const shoe = shoes.find((s) => s.id === race.shoeId);
+      const shoeLabel = shoe ? `${shoe.brand} ${shoe.model}` : '';
+      const totalMinutes = parseTimeToMinutes(race.result);
+      const pace = formatPace(totalMinutes, race.distance);
+      const mood = race.mood ?? '🙂';
+
+      if (race.workoutId) {
+        // Обновляем существующую тренировку
+        updateWorkout({
+          id: race.workoutId,
+          date: race.date,
+          distance: race.distance,
+          time: race.result,
+          pace,
+          mood,
+          shoe: shoeLabel,
+          shoeId: race.shoeId,
+        });
+      } else {
+        // Создаём новую тренировку
+        const newWorkoutId = Date.now();
+        addWorkout({
+          id: newWorkoutId,
+          date: race.date,
+          distance: race.distance,
+          time: race.result,
+          pace,
+          mood,
+          shoe: shoeLabel,
+          shoeId: race.shoeId,
+        });
+        finalRace = { ...finalRace, workoutId: newWorkoutId };
+      }
+    }
+
+    setRaces((prev) => {
+      const exists = prev.some((r) => r.id === finalRace.id);
+      return exists
+        ? prev.map((r) => (r.id === finalRace.id ? finalRace : r))
+        : [...prev, finalRace];
+    });
+  };
+
+  const deleteRace = (id: number) => {
+    setRaces((prev) => prev.filter((r) => r.id !== id));
+  };
 
   // ---------- Фильтрация ----------
   const filterByPeriod = (periodValue: Period): Workout[] => {
@@ -156,6 +226,7 @@ export function AppProvider({ children }: AppProviderProps) {
         workouts,
         shoes,
         user,
+        races,
         period,
         setPeriod,
         addWorkout,
@@ -163,6 +234,8 @@ export function AppProvider({ children }: AppProviderProps) {
         deleteWorkout,
         addShoe,
         updateUser,
+        upsertRace,
+        deleteRace,
         filterByPeriod,
         isAuthenticated,
         login,

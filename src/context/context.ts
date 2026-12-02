@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { Workout, Shoe, User, Period } from '../types';
+import type { Workout, Shoe, User, Period, Race } from '../types';
 
 export interface AppContextValue {
   workouts: Workout[];
@@ -16,6 +16,9 @@ export interface AppContextValue {
   filterByPeriod: (period: Period) => Workout[];
   login: () => void;
   logout: () => void;
+  races: Race[];
+  upsertRace: (race: Race) => void;
+  deleteRace: (id: number) => void;
 }
 
 export const AppContext = createContext<AppContextValue | null>(null);

@@ -11,16 +11,19 @@ import AddWorkoutModal from '../components/AddWorkoutModal';
 import EditWorkoutModal from '../components/EditWorkoutModal';
 import WorkoutDetailModal from '../components/WorkoutDetailModal';
 import AddShoeModal from '../components/AddShoeModal';
-import type { Workout } from '../types'; // импортируем тип тренировки — он нужен для discriminated union модалок.
+import RaceModal from '../components/RaceModal'; // модалка соревнований (создание/редактирование)
+import type { Workout, Race } from '../types'; // импортируем типы тренировки и соревнования.
 
 // Discriminated union: описывает все возможные состояния модалки.
 // Один из вариантов или null (ничего не открыто).
 // Благодаря этому TS точно знает: если modal.type === 'edit', то modal.data существует.
+// Вариант 'race' — для соревнований: race опционально (undefined = создание, объект = редактирование).
 type ModalState =
   | { type: 'add' }
   | { type: 'edit'; data: Workout }
   | { type: 'detail'; data: Workout }
   | { type: 'addShoe' }
+  | { type: 'race'; race?: Race }
   | null;
 
 function HomePage() { //это функциональный компонент. Он принимает пропсы (здесь их нет, всё берётся из контекста).
@@ -74,6 +77,9 @@ function HomePage() { //это функциональный компонент. 
   const openAddWorkout = () => setModal({ type: 'add' });
   const openDetailWorkout = (workout: Workout) => setModal({ type: 'detail', data: workout }); // тренировка должна быть типа Workout.
   const openAddShoe = () => setModal({ type: 'addShoe' });
+  // Соревнования: openAddRace — создание (без race), openEditRace — редактирование (с race).
+  const openAddRace = () => setModal({ type: 'race' });
+  const openEditRace = (race: Race) => setModal({ type: 'race', race });
   const closeModal = () => setModal(null);
 
   //Рендеринг (JSX)
@@ -113,11 +119,12 @@ function HomePage() { //это функциональный компонент. 
           <ShoesSection shoes={shoes} onAddShoe={openAddShoe} />
         </section>
 
-        <section className="right-column" aria-label="Соревнования и рекорды">
-          {/* соревнования (статичные) */}
-          <RaceSection />
+        <section className="right-column" aria-label="Рекорды и соревнования">
+          {/* Порядок изменён по ТЗ: сначала рекорды, потом соревнования */}
           {/* рекорды (вычисляются внутри на основе тренировок)*/}
           <RecordsList />
+          {/* соревнования: onAdd — открыть создание, onEdit — открыть редактирование */}
+          <RaceSection onAdd={openAddRace} onEdit={openEditRace} />
         </section>
       </div>
       {/* Условный рендеринг модалок
@@ -126,6 +133,7 @@ modal?.type — это опциональная цепочка (optional chainin
 Если modal.type === 'edit' — отрендерится EditWorkoutModal, и в пропсе workout передаётся modal.data.
 Если modal.type === 'detail' — отрендерится WorkoutDetailModal.
 Если modal.type === 'addShoe' — отрендерится AddShoeModal.
+Если modal.type === 'race' — отрендерится RaceModal (создание или редактирование соревнования).
 Каждая модалка получает:
 onClose={closeModal} — функция закрытия.
 Необходимые данные (список обуви, данные тренировки, функции обновления/удаления).
@@ -160,6 +168,10 @@ onClose={closeModal} — функция закрытия.
           onClose={closeModal}
           onAdd={addShoe}
         />
+      )}
+      {/* Модалка соревнований: race опционально (undefined = создание) */}
+      {modal?.type === 'race' && (
+        <RaceModal race={modal.race} onClose={closeModal} />
       )}
     </>
   );
