@@ -2,7 +2,7 @@
 
 Беговой трекер на **React + TypeScript**: учёт тренировок, ресурс обуви, статистика и соревнования с автоматическим переносом результатов в тренировки.
 
-Проект учебный, но построен по боевым лекалам: типизированный контекст, discriminated union для модалок, type guards на `localStorage`, миграция данных.
+Проект учебный, но с акцентом на типобезопасность: все данные проходят через type guards при чтении из localStorage, состояние централизовано в Context API, доступ к хранилищу инкапсулирован в одном месте.
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
