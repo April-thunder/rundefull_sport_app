@@ -54,3 +54,16 @@ export function parseTimeToMinutes(time: string): number {
   }
   return parseFloat(time) || 0;
 }
+
+/**
+ * Склонение слова «год» по числу.
+ * 1 год, 2 года, 5 лет, 11 лет, 21 год, 34 лет
+ */
+export function pluralYears(n: number): string {
+  const abs = Math.abs(n) % 100;
+  const lastDigit = abs % 10;
+  if (abs >= 11 && abs <= 14) return 'лет';
+  if (lastDigit === 1) return 'год';
+  if (lastDigit >= 2 && lastDigit <= 4) return 'года';
+  return 'лет';
+}

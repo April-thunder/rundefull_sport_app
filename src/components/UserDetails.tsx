@@ -1,4 +1,5 @@
 import { useApp } from '../hooks/useApp';
+import { pluralYears } from '../utils/dateUtils';
 
 function UserDetails() {
   const { user } = useApp();
@@ -12,7 +13,8 @@ function UserDetails() {
         </div>
         <div className="info-field">
           <dt>Возраст</dt>
-          <dd>{user.age ?? '—'} лет</dd>
+          {/* pluralYears: 34 → "лет", 21 → "год", 32 → "года" */}
+          <dd>{user.age ? `${user.age} ${pluralYears(user.age)}` : '—'}</dd>
         </div>
         <div className="info-field">
           <dt>Вес</dt>
