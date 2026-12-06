@@ -1,4 +1,3 @@
-// src/components/RaceModal.tsx
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useApp } from '../hooks/useApp';

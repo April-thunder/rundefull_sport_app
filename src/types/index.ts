@@ -1,5 +1,3 @@
-// src/types/index.ts
-
 export interface Workout {
   id: number;
   date: string;

@@ -1,5 +1,3 @@
-// src/data/shoeModels.ts
-
 export const shoeBrands: string[] = ['Nike', 'Adidas', 'Asics', 'Saucony', 'Hoka'];
 
 export const shoeModelsByBrand: Record<string, string[]> = {

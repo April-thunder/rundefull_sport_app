@@ -1,4 +1,3 @@
-// src/context/AppContext.tsx
 import { useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { AppContext } from './context';

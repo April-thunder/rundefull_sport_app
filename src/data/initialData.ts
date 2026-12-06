@@ -1,4 +1,3 @@
-// src/data/initialData.ts
 import type { Workout, Shoe, User, Race } from '../types';
 
 export const initialWorkouts: Workout[] = [
